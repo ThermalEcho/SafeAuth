@@ -3,7 +3,7 @@ import {
   SafeAuthThemeProvider,
 } from "@/components/safeauth-theme";
 import { GluestackUIProvider } from "@/components/ui/gluestack-ui-provider";
-import { authClient, subscribeAuthState } from "@/lib/auth-client";
+import { authClient, subscribeAuthState, type AuthStateHint } from "@/lib/auth-client";
 import {
   getAppLockSettings,
   getThemePreference,
@@ -101,8 +101,36 @@ export default function RootLayout() {
       }
     }
 
+    function applyAuthStateHint(hint: AuthStateHint): void {
+      const requestId = sessionRequestId.current + 1;
+      sessionRequestId.current = requestId;
+
+      if (hint === "signed-out") {
+        void markSignedOut(requestId);
+        return;
+      }
+
+      setAuthStatus("signed-in");
+      void getAppLockSettings().then((lockSettings) => {
+        if (!mounted || requestId !== sessionRequestId.current) return;
+
+        setAppLockSettings(lockSettings);
+        setAppUnlocked(!isAppLockEnabled(lockSettings));
+      });
+
+      void authClient
+        .getSession()
+        .then((response) => applySessionResponse(response, requestId))
+        .catch(() => markSignedOut(requestId));
+    }
+
     void loadSession(true);
-    const unsubscribe = subscribeAuthState(() => {
+    const unsubscribe = subscribeAuthState((hint) => {
+      if (hint) {
+        applyAuthStateHint(hint);
+        return;
+      }
+
       void loadSession(false);
     });
 

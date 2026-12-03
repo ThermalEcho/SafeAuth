@@ -23,7 +23,15 @@ services:
         value: safeauth://
       - key: EMAIL_VERIFICATION_CALLBACK_URL
         value: https://safeauth-backend.onrender.com/verify-email
-      - key: BREVO_API_KEY
+      - key: SMTP_HOST
         sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_SECURE
+        value: "false"
       - key: EMAIL_FROM
         sync: false

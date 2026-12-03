@@ -15,12 +15,17 @@
     "lint": "expo lint",
     "dev": "tsx watch backend/server.ts",
     "start:server": "tsx backend/server.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "update:development": "eas update --channel development",
+    "update:preview": "eas update --channel preview",
+    "update:production": "eas update --channel production",
+    "build:development:android": "eas build --platform android --profile development",
+    "build:preview:android": "eas build --platform android --profile preview",
+    "build:production:android": "eas build --platform android --profile production"
   },
   "dependencies": {
     "@expo/html-elements": "0.10.1",
     "@fastify/cors": "^11.2.0",
-    "@getbrevo/brevo": "^5.0.4",
     "@gluestack-ui/core": "3.0.10",
     "@gluestack-ui/utils": "3.0.11",
     "@legendapp/motion": "2.3.0",
@@ -37,8 +42,10 @@
     "expo-secure-store": "~15.0.8",
     "expo-splash-screen": "~31.0.13",
     "expo-status-bar": "~3.0.9",
+    "expo-updates": "~29.0.18",
     "fastify": "^5.8.5",
     "nativewind": "4.1.23",
+    "nodemailer": "^9.0.3",
     "pg": "^8.21.0",
     "react": "19.1.0",
     "react-aria": "3.33.0",
@@ -55,6 +62,7 @@
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
+    "@types/nodemailer": "^8.0.1",
     "@types/pg": "^8.20.0",
     "@types/react": "~19.1.17",
     "babel-plugin-module-resolver": "5.0.0",

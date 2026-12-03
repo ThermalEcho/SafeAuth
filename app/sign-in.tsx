@@ -1,6 +1,7 @@
 import {
   BrandLogo,
   Field,
+  PasswordVisibilityButton,
   PrimaryButton,
   Surface,
   useSafeAuthTheme,
@@ -14,7 +15,7 @@ import {
   notifyAuthStateChanged,
   setBearerToken,
 } from "@/lib/auth-client";
-import { showAlert, showAlertWithAction } from "@/lib/auth-utils";
+import { showAlert } from "@/lib/auth-utils";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView } from "react-native";
@@ -23,6 +24,7 @@ export default function SignInScreen(): React.JSX.Element {
   const { colors } = useSafeAuthTheme();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [loading, setLoading] = useState(false);
 
   async function handleSignIn(): Promise<void> {
@@ -34,11 +36,19 @@ export default function SignInScreen(): React.JSX.Element {
     setLoading(true);
 
     try {
-      const response = await authClient.signIn.email({
-        email: email.trim().toLowerCase(),
-        password,
-        callbackURL: getEmailVerificationCallbackUrl(),
-      });
+      let authToken: string | null = null;
+      const response = await authClient.signIn.email(
+        {
+          email: email.trim().toLowerCase(),
+          password,
+          callbackURL: getEmailVerificationCallbackUrl(),
+        },
+        {
+          onSuccess: (context) => {
+            authToken = context.response.headers.get("set-auth-token");
+          },
+        },
+      );
 
       if (response.error) {
         const message = response.error.message ?? "Failed to sign in.";
@@ -51,9 +61,9 @@ export default function SignInScreen(): React.JSX.Element {
         return;
       }
 
-      setBearerToken(response.data?.token);
-      notifyAuthStateChanged();
-      showAlertWithAction("Signed in", "Welcome back.", () => router.replace("/home"));
+      setBearerToken(authToken ?? response.data?.token);
+      notifyAuthStateChanged("signed-in");
+      router.replace("/home");
     } catch (error: unknown) {
       showAlert("Error", error instanceof Error ? error.message : "Unknown error.");
     } finally {
@@ -88,7 +98,22 @@ export default function SignInScreen(): React.JSX.Element {
 
             <VStack className="gap-4">
               <Field label="Email address" autoCapitalize="none" autoComplete="email" editable={!loading} inputMode="email" keyboardType="email-address" onChangeText={setEmail} placeholder="you@example.com" value={email} />
-              <Field label="Password" autoComplete="password" editable={!loading} onChangeText={setPassword} placeholder="Enter your password" secureTextEntry value={password} />
+              <Field
+                label="Password"
+                autoComplete="password"
+                editable={!loading}
+                onChangeText={setPassword}
+                placeholder="Enter your password"
+                secureTextEntry={!passwordVisible}
+                trailing={
+                  <PasswordVisibilityButton
+                    disabled={loading}
+                    onPress={() => setPasswordVisible((visible) => !visible)}
+                    visible={passwordVisible}
+                  />
+                }
+                value={password}
+              />
             </VStack>
 
             <PrimaryButton loading={loading} onPress={() => void handleSignIn()}>

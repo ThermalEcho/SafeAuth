@@ -80,6 +80,12 @@
         "projectId": "b06899b9-82be-4732-afaa-0146e09aee9b"
       }
     },
-    "owner": "qb404"
+    "owner": "qb404",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/b06899b9-82be-4732-afaa-0146e09aee9b"
+    }
   }
 }

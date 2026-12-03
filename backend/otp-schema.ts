@@ -29,6 +29,9 @@ create index if not exists otp_account_user_sort_idx
 
 create index if not exists otp_account_user_label_idx
   on public.otp_account (user_id, label_hash);
+
+create index if not exists otp_account_user_id_idx
+  on public.otp_account (user_id);
 `;
 
 const CREATE_UPDATED_AT_TRIGGER_SQL = `
@@ -50,7 +53,46 @@ for each row
 execute function public.set_otp_account_updated_at();
 `;
 
+const CREATE_DATABASE_OPTIMIZATIONS_SQL = `
+-- 1. Index verification values if verification table exists
+do $$
+begin
+  if exists (select from pg_tables where schemaname = 'public' and tablename = 'verification') then
+    create unique index if not exists verification_value_key on public.verification (value);
+  end if;
+end
+$$;
+
+-- 2. Trigger to clean up verification on user delete if user table exists
+do $$
+begin
+  if exists (select from pg_tables where schemaname = 'public' and tablename = 'user') and
+     exists (select from pg_tables where schemaname = 'public' and tablename = 'verification') then
+    
+    create or replace function public.clean_up_verification_on_user_delete()
+    returns trigger
+    language plpgsql
+    as $func$
+    begin
+      delete from public.verification where identifier = old.email;
+      return old;
+    end;
+    $func$;
+
+    if not exists (select 1 from pg_trigger where tgname = 'trigger_clean_up_verification_on_user_delete') then
+      create trigger trigger_clean_up_verification_on_user_delete
+      after delete on public.user
+      for each row
+      execute function public.clean_up_verification_on_user_delete();
+    end if;
+  end if;
+end
+$$;
+`;
+
 export async function ensureOtpSchema(): Promise<void> {
   await pool.query(CREATE_OTP_ACCOUNT_TABLE_SQL);
   await pool.query(CREATE_UPDATED_AT_TRIGGER_SQL);
+  await pool.query(CREATE_DATABASE_OPTIMIZATIONS_SQL);
 }
+

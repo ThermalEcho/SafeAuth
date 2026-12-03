@@ -9,6 +9,7 @@ const LOCAL_API_URLS = new Set([
 const FALLBACK_PRODUCTION_API_URL = "https://safeauth-backend.onrender.com";
 const VERIFICATION_CALLBACK_PATH = "/verify-email";
 let bearerToken = "";
+export type AuthStateHint = "signed-in" | "signed-out";
 
 const getConfiguredApiUrl = (): string | undefined => {
   const apiUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
@@ -67,9 +68,9 @@ export const authClient = createAuthClient({
   },
 });
 
-const authStateListeners = new Set<() => void>();
+const authStateListeners = new Set<(hint?: AuthStateHint) => void>();
 
-export function subscribeAuthState(listener: () => void): () => void {
+export function subscribeAuthState(listener: (hint?: AuthStateHint) => void): () => void {
   authStateListeners.add(listener);
 
   return () => {
@@ -77,9 +78,9 @@ export function subscribeAuthState(listener: () => void): () => void {
   };
 }
 
-export function notifyAuthStateChanged(): void {
+export function notifyAuthStateChanged(hint?: AuthStateHint): void {
   for (const listener of authStateListeners) {
-    listener();
+    listener(hint);
   }
 }
 

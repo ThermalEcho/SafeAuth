@@ -16,6 +16,7 @@ import { defaultColors, useSafeAuthTheme } from "@/components/safeauth-theme";
 import { router, type Href } from "expo-router";
 import React from "react";
 import type { TextInputProps } from "react-native";
+import Svg, { Circle, Path } from "react-native-svg";
 
 export const colors = defaultColors;
 export { useSafeAuthTheme } from "@/components/safeauth-theme";
@@ -131,8 +132,9 @@ export function Surface({
 
 export function Field({
   label,
+  trailing,
   ...props
-}: TextInputProps & { label: string }) {
+}: TextInputProps & { label: string; trailing?: React.ReactNode }) {
   const { colors } = useSafeAuthTheme();
 
   return (
@@ -149,8 +151,50 @@ export function Field({
           style={{ color: colors.ink }}
           {...props}
         />
+        {trailing}
       </Input>
     </VStack>
+  );
+}
+
+export function PasswordVisibilityButton({
+  disabled,
+  onPress,
+  visible,
+}: {
+  disabled?: boolean;
+  onPress: () => void;
+  visible: boolean;
+}) {
+  const { colors } = useSafeAuthTheme();
+
+  return (
+    <Pressable
+      accessibilityHint="Toggles password visibility"
+      accessibilityLabel={visible ? "Hide password" : "Show password"}
+      accessibilityRole="button"
+      className="h-full w-14 items-center justify-center rounded-r-2xl"
+      disabled={disabled}
+      hitSlop={8}
+      onPress={onPress}
+    >
+      <Svg
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        width={24}
+        height={24}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke={colors.muted}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <Path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+        <Circle cx={12} cy={12} r={3} />
+        {!visible ? <Path d="M4 4l16 16" /> : null}
+      </Svg>
+    </Pressable>
   );
 }
 

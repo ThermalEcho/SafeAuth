@@ -193,36 +193,41 @@ fastify.register(cors as any, {
   credentials: true,
 });
 
-// Log all incoming requests
-fastify.addHook('onRequest', async (request, reply) => {
-  console.log(`[Server] ${request.method} ${request.url} - Headers:`, {
-    'content-type': request.headers['content-type'],
-    'content-length': request.headers['content-length'],
+if (DEVELOPMENT_LOGGER_ENABLED) {
+  fastify.addHook("onRequest", async (request) => {
+    console.log(`[Server] ${request.method} ${request.url}`, {
+      "content-type": request.headers["content-type"],
+      "content-length": request.headers["content-length"],
+    });
   });
-});
+}
 
 fastify.route({
   method: [...AUTH_METHODS],
   url: AUTH_ROUTE_PATTERN,
   async handler(request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> {
     try {
-      console.log(`[Auth API] ${request.method} ${request.url}`);
-      console.log(`[Auth API] Request body:`, request.body);
-      console.log(`[Auth API] Request headers:`, request.headers);
-      
+      if (DEVELOPMENT_LOGGER_ENABLED) {
+        console.log(`[Auth API] ${request.method} ${request.url}`);
+      }
+
       const authRequest = createAuthRequest(request);
       const authResponse = await auth.handler(authRequest);
 
-      console.log(`[Auth API] Response status: ${authResponse.status}`);
-      // Log response headers for diagnostics
-      try {
-        const headersObj: Record<string, string> = {};
-        authResponse.headers.forEach((value: string, key: string) => {
-          headersObj[key] = value;
-        });
-        console.log("[Auth API] Response headers:", headersObj);
-      } catch (e) {
-        console.log("[Auth API] Failed to read response headers", e);
+      if (DEVELOPMENT_LOGGER_ENABLED) {
+        console.log(`[Auth API] Response status: ${authResponse.status}`);
+      }
+
+      if (DEVELOPMENT_LOGGER_ENABLED) {
+        try {
+          const headersObj: Record<string, string> = {};
+          authResponse.headers.forEach((value: string, key: string) => {
+            headersObj[key] = value;
+          });
+          console.log("[Auth API] Response headers:", headersObj);
+        } catch (e) {
+          console.log("[Auth API] Failed to read response headers", e);
+        }
       }
 
       // Diagnostic: when Better Auth returns a server error, attempt to
@@ -245,7 +250,9 @@ fastify.route({
       }
 
       const responseBody = await readResponseBody(authResponse);
-      console.log("[Auth API] Response body:", responseBody);
+      if (DEVELOPMENT_LOGGER_ENABLED) {
+        console.log("[Auth API] Response body present:", responseBody !== null);
+      }
 
       reply.status(authResponse.status);
       applyResponseHeaders(authResponse, reply);

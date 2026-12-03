@@ -1,6 +1,7 @@
 import {
   BrandLogo,
   Field,
+  PasswordVisibilityButton,
   PrimaryButton,
   Surface,
   useSafeAuthTheme,
@@ -21,6 +22,7 @@ export default function CreateAccountScreen(): React.JSX.Element {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [loading, setLoading] = useState(false);
 
   function validateForm(): string | null {
@@ -95,7 +97,22 @@ export default function CreateAccountScreen(): React.JSX.Element {
             <VStack className="gap-4">
               <Field label="Full name" autoComplete="name" editable={!loading} onChangeText={setName} placeholder="Your name" value={name} />
               <Field label="Email address" autoCapitalize="none" autoComplete="email" editable={!loading} inputMode="email" keyboardType="email-address" onChangeText={setEmail} placeholder="you@example.com" value={email} />
-              <Field label="Password" autoComplete="new-password" editable={!loading} onChangeText={setPassword} placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`} secureTextEntry value={password} />
+              <Field
+                label="Password"
+                autoComplete="new-password"
+                editable={!loading}
+                onChangeText={setPassword}
+                placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
+                secureTextEntry={!passwordVisible}
+                trailing={
+                  <PasswordVisibilityButton
+                    disabled={loading}
+                    onPress={() => setPasswordVisible((visible) => !visible)}
+                    visible={passwordVisible}
+                  />
+                }
+                value={password}
+              />
             </VStack>
 
             <PrimaryButton loading={loading} onPress={() => void handleSignUp()}>

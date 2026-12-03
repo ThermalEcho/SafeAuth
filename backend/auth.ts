@@ -2,7 +2,7 @@ import bcrypt from "bcrypt";
 import { betterAuth } from "better-auth";
 import { admin, bearer } from "better-auth/plugins";
 import dotenv from "dotenv";
-import { BrevoClient } from "@getbrevo/brevo";
+import nodemailer from "nodemailer";
 import { fileURLToPath } from "node:url";
 import { pool } from "./db.ts";
 
@@ -41,22 +41,33 @@ interface EmailSender {
 }
 
 /**
- * Returns a configured Brevo client when an API key is available.
+ * Returns a configured Nodemailer transporter when SMTP configuration is available.
  *
- * @returns A Brevo client or `null` when email delivery is disabled.
+ * @returns A Nodemailer Transporter or `null` when email delivery is disabled.
  */
-function createBrevoClient(): BrevoClient | null {
-  const apiKey = process.env.BREVO_API_KEY;
+function createNodemailerTransporter(): nodemailer.Transporter | null {
+  const host = process.env.SMTP_HOST;
+  const port = process.env.SMTP_PORT;
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
 
-  if (!apiKey) {
+  if (!host || !port || !user || !pass) {
     return null;
   }
 
-  return new BrevoClient({ apiKey });
+  return nodemailer.createTransport({
+    host,
+    port: parseInt(port, 10),
+    secure: process.env.SMTP_SECURE === "true" || port === "465",
+    auth: {
+      user,
+      pass,
+    },
+  });
 }
 
 /**
- * Converts "Name <address@example.com>" into Brevo's sender shape.
+ * Converts "Name <address@example.com>" into Nodemailer's sender shape.
  *
  * @param value - The configured sender identity.
  * @returns The parsed sender name and email address.
@@ -169,7 +180,7 @@ function buildVerificationEmailHtml(verificationUrl: string): string {
 }
 
 /**
- * Logs the verification URL when Brevo is not configured.
+ * Logs the verification URL when SMTP/Nodemailer is not configured.
  *
  * @param emailAddress - The user's email address.
  * @param verificationUrl - The verification link that would have been sent.
@@ -192,7 +203,7 @@ function logEmailDeliveryError(error: unknown): void {
   console.error("Email error:", error);
 }
 
-const brevoClient = createBrevoClient();
+const mailTransporter = createNodemailerTransporter();
 const authBaseUrl = process.env.BETTER_AUTH_URL ?? DEFAULT_AUTH_BASE_URL;
 const verificationCallbackUrl =
   process.env.EMAIL_VERIFICATION_CALLBACK_URL?.trim() ||
@@ -221,22 +232,22 @@ async function sendVerificationEmail(context: VerificationEmailContext): Promise
   }
 
   try {
-    if (brevoClient === null) {
+    if (mailTransporter === null) {
       logFallbackVerificationUrl(email, universalVerificationUrl);
       return;
     }
 
     const sender = parseEmailSender(process.env.EMAIL_FROM);
-    const response = await brevoClient.transactionalEmails.sendTransacEmail({
-      sender,
-      to: [{ email }],
+    const response = await mailTransporter.sendMail({
+      from: `"${sender.name}" <${sender.email}>`,
+      to: email,
       subject: VERIFICATION_EMAIL_SUBJECT,
-      htmlContent: buildVerificationEmailHtml(universalVerificationUrl),
-      textContent: `Verify your SafeAuth email by opening this link: ${universalVerificationUrl}`,
+      html: buildVerificationEmailHtml(universalVerificationUrl),
+      text: `Verify your SafeAuth email by opening this link: ${universalVerificationUrl}`,
     });
 
     console.log("Verification email sent:", {
-      id: response.messageId,
+      messageId: response.messageId,
       recipient: email,
     });
   } catch (error: unknown) {
